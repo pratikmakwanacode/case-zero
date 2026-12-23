@@ -1,37 +1,71 @@
 # CASE ZERO
 
-**Think, Don't Just Ask.**
+**Think, don't just ask.**
 
-CASE ZERO is a mystery-based learning and skill development platform where learners inspect structured evidence, map causal clue connections, ask an OpenRouter-powered Socratic mentor for progressive hints, submit evidence-backed verdicts, and track rolling practice indicators across 7 reasoning skills.
+Built by **Team codeX** for **The CodeSolstice — NSUT Delhi**.
+
+CASE ZERO is a mystery-based learning and skill development platform where learners inspect structured evidence in an interactive 3D investigation room (with instant 2D fallback), map causal clue connections, interrogate witnesses, consult a zero-spoiler Socratic AI mentor, submit evidence-backed verdicts, and track rolling practice indicators across 7 reasoning skills.
 
 > **Transparency Note:** All dossiers are fictional learning scenarios created for skill practice. Investigator ranks and skill scores are platform practice indicators — not validated psychological assessments or formal certifications.
 
 ---
 
-## Monorepo Structure
+## Submission Links
 
-```text
-case-zero/
-├── frontend/          React + Vite + Tailwind CSS + Framer Motion + Lucide + Recharts
-│   └── vercel.json    SPA rewrite config for Vercel
-├── backend/           Node.js + Express.js + OpenAI/OpenRouter SDK + Supabase Admin
-├── database/
-│   ├── schema.sql     13 PostgreSQL tables + strict RLS policies
-│   └── seed-cases.sql 3 idempotent mystery dossiers with rubrics & progressive hints
-├── docs/              Architecture notes
-└── .env.example       Combined reference of environment variables
-```
+- **GitHub Repository:** [https://github.com/pratikmakwanacode/case-zero](https://github.com/pratikmakwanacode/case-zero)
+- **Live Demo:** `https://<your-vercel-domain>.vercel.app` *(update with final deployed URL before submission)*
+- **Instant Sandbox Mode:** `/demo` *(playable 3D Investigation Room with zero login required)*
 
 ---
 
-## Local Setup
+## Screenshots
 
-### 1. Database (Supabase PostgreSQL)
+### 1. Landing Hero & Live 3D Desk Preview
+![CASE ZERO Landing Hero and 3D Desk Preview](./docs/screenshots/hero.jpg)
 
-1. Create a new Supabase project.
-2. Open the **SQL Editor** and execute [`database/schema.sql`](database/schema.sql).
-3. Then execute [`database/seed-cases.sql`](database/seed-cases.sql).
-4. In **Authentication → URL Configuration**, add `http://localhost:5173` to **Redirect URLs** and set your **Site URL**.
+### 2. 3-Step Investigation Flow & Transparency Note
+![CASE ZERO 3-Step Investigation Workflow](./docs/screenshots/workflow.jpg)
+
+### 3. Investigator Dashboard
+![CASE ZERO Investigator Dashboard](./docs/screenshots/dashboard.jpg)
+
+### 4. Interactive 3D Room, Witness Terminal & Socratic AI Mentor
+![CASE ZERO 3D Investigation Room with Witness Terminal and AI Mentor](./docs/screenshots/room-3d.jpg)
+
+### 5. Evidence Dossier Cards & AI Mentor Panel (2D Fallback Mode)
+![CASE ZERO Evidence Dossier Cards and AI Mentor Panel](./docs/screenshots/evidence-cards.jpg)
+
+---
+
+## Core Features
+
+- **Interactive 3D Investigation Room (with 2D Fallback Mode):** Procedural PBR textures, dynamic room themes (`museum`, `science_lab`, `cyber_ops`), 360° prop inspection (`ExamineRig`), 3D Evidence Board with animated catenary yarn links, live `CaseMonitor3D` telemetry, and instant **2D Mode** toggle for low-end devices or WebGL fallback.
+- **Socratic Zero-Spoiler AI Mentor & Witness Terminal:** Powered by OpenRouter with strict `promptBoundary.js` input/system isolation (`<untrusted_user_query>`), progressive Hint Ladder (Levels 0–3), anti-spoiler output filtering, and an interactive **3D Voice Witness Terminal** (`/api/interrogate`) with alibi tension detection.
+- **3-State AI Circuit Breaker:** Automatic `CLOSED → OPEN → HALF_OPEN` gateway resilience (`circuitBreaker.js`) serving deterministic local fallback hints whenever upstream AI providers time out or rate-limit.
+- **Deterministic 100% 4-Dimension Rubric:** Transparent evaluation engine weighted across Conclusion Quality (`30%`), Evidence Usage (`30%`), Logical Reasoning (`25%`), and Explanation Quality (`15%`) — repeatable across runs.
+- **SHA-256 Tamper-Evident Audit Chain:** Hash-chained security event logging (`securityAuditLog.js`) verifiable via `/api/admin/audit-verify`.
+- **Educator & Admin Tooling:** Cohort Analytics dashboard, AI-assisted **Case Generator from PDF/Report** (`status: 'draft'`, 100% rubric validation), and real-time AI cost/latency telemetry badge.
+
+---
+
+## Tech Stack
+
+| Layer | Technologies |
+| --- | --- |
+| **Frontend** | `React 18`, `Vite`, `Tailwind CSS`, `Three.js / React Three Fiber (@react-three/fiber, @react-three/drei)`, `Framer Motion`, `Lucide React`, `Recharts` |
+| **Backend** | `Node.js`, `Express.js`, `Helmet`, `express-rate-limit`, `OpenAI / OpenRouter SDK` |
+| **Database & Auth** | `Supabase` (`PostgreSQL`, Row-Level Security `RLS`, Auth JWT, Realtime Co-Op Broadcast) |
+| **AI Gateway** | `OpenRouter` (Task-aware mentor/debrief routing + `MOCK_AI=true` local mode) |
+
+---
+
+## Quick-Start Setup
+
+### 1. Database (`database/` & `supabase/migrations/`)
+
+1. Create a Supabase project.
+2. Open the **SQL Editor** and run [`database/schema.sql`](database/schema.sql) followed by [`database/seed-cases.sql`](database/seed-cases.sql).
+3. *(Optional for Hackathon Demo)* Run [`supabase/migrations/auto_confirm_demo.sql`](supabase/migrations/auto_confirm_demo.sql) to auto-confirm demo signups, or run `npm run seed:demo` after configuring `backend/.env`.
 
 ### 2. Backend (`backend/`)
 
@@ -59,39 +93,18 @@ Open `http://localhost:5173`.
 
 ---
 
-## Environment Variables
+## Security & Verification
 
-### Frontend (`frontend/.env` — public, browser-safe ONLY)
+Run the full zero-trust, hygiene, unit/security test, and production bundle audit suite from the repo root:
 
-| Variable | Example | Description |
-| --- | --- | --- |
-| `VITE_SUPABASE_URL` | `https://<project>.supabase.co` | Supabase project URL |
-| `VITE_SUPABASE_ANON_KEY` | `<anon-key>` | Public Supabase anonymous key (RLS enforced) |
-| `VITE_API_BASE_URL` | `http://localhost:5000` | Deployed CASE ZERO backend base URL |
+```bash
+npm run check:security
+npm run check:all
+```
 
-### Backend (`backend/.env` — server-side secrets ONLY)
-
-| Variable | Example | Description |
-| --- | --- | --- |
-| `PORT` | `5000` | Express server port |
-| `NODE_ENV` | `production` | Hides stack traces in error responses when `production` |
-| `FRONTEND_URL` | `https://your-app.vercel.app` | Comma-separated allowed CORS origin(s) |
-| `SUPABASE_URL` | `https://<project>.supabase.co` | Supabase project URL |
-| `SUPABASE_SERVICE_ROLE_KEY` | `<service-role-key>` | Privileged key (never expose to frontend) |
-| `OPENROUTER_API_KEY` | `<openrouter-key>` | OpenRouter API key (never expose to frontend) |
-| `OPENROUTER_MODEL` | `openai/gpt-4o-mini` | Model ID read exclusively from env |
-| `OPENROUTER_BASE_URL` | `https://openrouter.ai/api/v1` | OpenRouter OpenAI-compatible base URL |
-
----
-
-## Security & API Guarantees
-
-- **Secret Isolation:** `OPENROUTER_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` live exclusively in `backend/` and never appear in `frontend/` or built assets.
-- **Hidden Solutions & Hints:** `case_rubrics` and `case_clue_links` have RLS enabled with explicit `REVOKE ALL ... FROM anon, authenticated` and deny-all policies. Public endpoints (`/api/cases`, `/api/cases/:caseId`, `/api/cases/:caseId/evidence`) never select or return rubric data.
-- **Strict CORS:** Restricted to `process.env.FRONTEND_URL` with credentials support.
-- **Auth & Status Codes:** Protected routes verify Supabase JWTs (`401`), enforce investigation ownership (`403`), reject malformed/missing IDs (`404` / `400`), and block duplicate verdict submissions (`409 Conflict`).
-- **Rate Limiting:** `POST /api/mentor/message` is rate-limited to 15 requests/minute per authenticated user.
-- **Graceful Fallback:** If OpenRouter fails, times out (20s), or is unconfigured, the mentor falls back to curated progressive hints from `case_rubrics.private_answer_data`.
+- **Secret Isolation:** `OPENROUTER_API_KEY` and `SUPABASE_SERVICE_ROLE_KEY` exist exclusively in `backend/` and never appear in `frontend/` or `dist/assets/`.
+- **Hidden Solutions:** `case_rubrics` and `case_clue_links` are locked behind PostgreSQL RLS and never returned by public endpoints before verdict submission.
+- **Strict CORS & Rate Limiting:** Restricted to `process.env.FRONTEND_URL` with per-user rate limits on mentor and interrogation endpoints.
 
 ---
 
@@ -99,37 +112,11 @@ Open `http://localhost:5173`.
 
 ### Backend on Render
 
-1. Create a new **Web Service** pointing to the repository.
-2. Set **Root Directory** to `backend`.
-3. Set **Build Command** to `npm install`.
-4. Set **Start Command** to `npm start`.
-5. Set **Health Check Path** to `/api/health`.
-6. Configure all backend environment variables (`NODE_ENV=production`, `FRONTEND_URL=https://<your-vercel-domain>`, Supabase, and OpenRouter keys).
-7. Deploy and confirm `GET https://<your-render-url>/api/health` returns `200 OK`.
+1. Create a **Web Service** with **Root Directory** `backend`, **Build Command** `npm install`, **Start Command** `npm start`, and **Health Check Path** `/api/health`.
+2. Set `NODE_ENV=production`, `FRONTEND_URL=https://<your-vercel-domain>`, Supabase, and OpenRouter environment variables.
 
 ### Frontend on Vercel
 
-1. Import the repository into Vercel.
-2. Set **Root Directory** to `frontend`.
-3. Framework preset: **Vite** (`npm run build`, output `dist`).
-4. `frontend/vercel.json` is already configured with the SPA rewrite rule (`"/(.*)" -> "/index.html"`).
-5. Add `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL=https://<your-render-url>`.
-6. Deploy and copy your final Vercel production URL.
-
-### Post-Deploy Auth & CORS Wiring
-
-1. Update Render's `FRONTEND_URL` to match your exact Vercel URL (no trailing slash).
-2. In Supabase **Authentication → URL Configuration**:
-   - Set **Site URL** to `https://<your-vercel-domain>`.
-   - Add `https://<your-vercel-domain>/**` to **Redirect URLs**.
-3. Run the end-to-end smoke test: **Sign In → Case Library → Investigation Room → Evidence Inspector → Clue Board → AI Mentor Hint → Submit Verdict → Skill Analytics Radar Chart**.
-
----
-
-## Known MVP Limitations
-
-- **Verdict evaluation scoring:** Uses deterministic keyword/signal matching against rubric `expected_signals` rather than an LLM grading pass.
-- **Viewed / Relevant evidence flags:** Stored per investigation in browser `localStorage` rather than a dedicated database table.
-- **Bundle size:** Frontend bundle exceeds Vite's 500 kB advisory due to Recharts and Framer Motion; route-level code splitting can be added post-MVP.
-- **Seeded content:** Includes 3 fictional starter mysteries; authoring new cases is currently performed via SQL seed scripts.
-# case-zero
+1. Import the repo with **Root Directory** `frontend` and **Framework Preset** `Vite` (`npm run build` → `dist`).
+2. [`frontend/vercel.json`](frontend/vercel.json) enforces SPA rewrites and strict security headers (`CSP`, `X-Frame-Options`, `nosniff`, `Permissions-Policy`).
+3. Set `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, and `VITE_API_BASE_URL=https://<your-render-url>`.
