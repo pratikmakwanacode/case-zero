@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Allow: /architecture
+Allow: /cases
+Disallow: /investigate/
+Disallow: /verdict/
+Disallow: /admin

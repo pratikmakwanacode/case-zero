@@ -1,0 +1,729 @@
+openapi: 3.0.3
+info:
+  title: CASE ZERO Investigation API
+  version: 1.0.0
+  description: >
+    REST API for CASE ZERO — a 3D mystery-based learning and skill development platform.
+    Private rubrics, canonical clue links, and progressive hints remain strictly server-side.
+servers:
+  - url: http://localhost:5000
+    description: Local development server
+  - url: https://your-api.onrender.com
+    description: Production Render deployment
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase Auth JWT access token.
+  schemas:
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: object
+          properties:
+            code:
+              type: string
+            message:
+              type: string
+            requestId:
+              type: string
+              nullable: true
+            fallbackAvailable:
+              type: boolean
+    CasePublic:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        category:
+          type: string
+        difficulty:
+          type: string
+          enum: [Beginner, Intermediate, Advanced]
+        briefing:
+          type: string
+        objective:
+          type: string
+        status:
+          type: string
+          enum: [draft, published, archived]
+        created_at:
+          type: string
+          format: date-time
+    EvidenceItem:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        case_id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        evidence_type:
+          type: string
+        content:
+          type: string
+        display_order:
+          type: integer
+  responses:
+    Unauthorized:
+      description: Missing or invalid Bearer JWT
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Forbidden:
+      description: Insufficient permissions or cross-user access attempt
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    NotFound:
+      description: Resource not found or invalid UUID
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    Conflict:
+      description: Duplicate verdict submission for an already-completed investigation
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponse'
+
+paths:
+  /api/health:
+    get:
+      summary: Service and database health check
+      responses:
+        '200':
+          description: Service is healthy
+
+  /api/demo/case:
+    get:
+      summary: Get featured public demo case and evidence (read-only)
+      responses:
+        '200':
+          description: Featured demo case and evidence items
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/cases:
+    get:
+      summary: List published cases with optional category and difficulty filters
+      parameters:
+        - in: query
+          name: category
+          schema:
+            type: string
+        - in: query
+          name: difficulty
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Array of published cases
+
+  /api/cases/daily:
+    get:
+      summary: Get today's deterministic UTC Daily Mystery
+      responses:
+        '200':
+          description: Daily mystery case
+
+  /api/cases/recommended:
+    get:
+      summary: Get adaptive next-case recommendation for the current user
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Recommended case and target skill explanation
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/cases/bookmarks:
+    get:
+      summary: List bookmarked case IDs and summaries for the current user
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Bookmarked cases
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/cases/{caseId}:
+    get:
+      summary: Get public case briefing and objective
+      parameters:
+        - in: path
+          name: caseId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Public case metadata
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/cases/{caseId}/evidence:
+    get:
+      summary: List ordered evidence items for a published case
+      parameters:
+        - in: path
+          name: caseId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Evidence items ordered by display_order
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/cases/{caseId}/bookmark:
+    post:
+      summary: Toggle a case bookmark for the current user
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: caseId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Updated bookmark status
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/investigations:
+    post:
+      summary: Start a new investigation or resume an active one
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [caseId]
+              properties:
+                caseId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Resumed existing active investigation
+        '201':
+          description: Created new investigation
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/investigations/{id}:
+    get:
+      summary: Load full state for an owned investigation
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Investigation state, notes, connections, mentor history, submission status
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/investigations/{id}/notes:
+    patch:
+      summary: Upsert investigation field notes
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [note_text]
+              properties:
+                note_text:
+                  type: string
+      responses:
+        '200':
+          description: Updated note record
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/investigations/{id}/connections:
+    post:
+      summary: Connect two evidence items on the Clue Board
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [evidence_a_id, evidence_b_id]
+              properties:
+                evidence_a_id:
+                  type: string
+                  format: uuid
+                evidence_b_id:
+                  type: string
+                  format: uuid
+                user_label:
+                  type: string
+      responses:
+        '201':
+          description: Created clue connection with non-spoiler signal
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/investigations/{id}/connections/{connectionId}:
+    delete:
+      summary: Remove a clue connection
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: connectionId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Connection deleted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/investigations/{id}/annotations:
+    get:
+      summary: List pinpoint evidence annotations for an investigation
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Saved annotations
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/investigations/{id}/annotations/{evidenceId}:
+    put:
+      summary: Upsert an evidence annotation and key-clue toggle
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - in: path
+          name: evidenceId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                annotation_text:
+                  type: string
+                is_key_clue:
+                  type: boolean
+      responses:
+        '200':
+          description: Saved annotation
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/investigations/{id}/events:
+    post:
+      summary: Record a privacy-safe investigation funnel event
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_type]
+              properties:
+                event_type:
+                  type: string
+                payload:
+                  type: object
+      responses:
+        '202':
+          description: Event accepted
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/investigations/{id}/submit:
+    post:
+      summary: Submit final verdict and trigger deterministic evaluation
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [verdict, explanation]
+              properties:
+                verdict:
+                  type: string
+                explanation:
+                  type: string
+                selected_evidence_ids:
+                  type: array
+                  items:
+                    type: string
+                    format: uuid
+                elapsed_seconds:
+                  type: integer
+      responses:
+        '201':
+          description: Verdict evaluated, skills updated, and achievements checked
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /api/investigations/{id}/evaluation:
+    get:
+      summary: Retrieve evaluation, counterfactuals, reasoning diff, and replay timeline
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Post-submission evaluation report
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/mentor/message:
+    post:
+      summary: Send a message or request a progressive Socratic hint (Levels 0-3)
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [investigationId]
+              properties:
+                investigationId:
+                  type: string
+                  format: uuid
+                message:
+                  type: string
+                requestHint:
+                  type: boolean
+                activeEvidenceId:
+                  type: string
+                  format: uuid
+                  nullable: true
+      responses:
+        '200':
+          description: Socratic mentor reply (or curated offline fallback hint)
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '403':
+          $ref: '#/components/responses/Forbidden'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+
+  /api/analytics/skills:
+    get:
+      summary: Get user's 7 skill indicators, completed case history, and unlocked badges
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Skill telemetry and history
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/analytics/achievements:
+    get:
+      summary: Get user's unlocked and locked practice badges
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Achievement badges list
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/analytics/funnel:
+    get:
+      summary: Get privacy-safe user investigation habit metrics
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Funnel metrics
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /api/analytics/benchmarks/{caseId}:
+    get:
+      summary: Get anonymous aggregate case benchmarks (requires >= 5 completed runs)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: caseId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Aggregate benchmarks or ready=false
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /api/cohorts:
+    get:
+      summary: List cohorts created by the authenticated educator
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Educator cohorts
+    post:
+      summary: Create a classroom cohort
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+      responses:
+        '201':
+          description: Created cohort with join_code
+
+  /api/cohorts/join:
+    post:
+      summary: Join a cohort by invite code
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [join_code]
+              properties:
+                join_code:
+                  type: string
+      responses:
+        '200':
+          description: Joined cohort
+
+  /api/cohorts/{id}/analytics:
+    get:
+      summary: Get aggregated read-only cohort analytics
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Cohort completion, dimension averages, and 7-skill averages
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/cases:
+    post:
+      summary: Create a new draft case (Admin only)
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Created draft case
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/cases/generate:
+    post:
+      summary: Generate an AI-assisted draft case via OpenRouter (Admin only)
+      security:
+        - BearerAuth: []
+      responses:
+        '201':
+          description: Validated draft case created
+        '403':
+          $ref: '#/components/responses/Forbidden'
+
+  /api/admin/cases/{caseId}/evidence:
+    post:
+      summary: Save ordered evidence items for a draft case (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: caseId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Evidence saved
+
+  /api/admin/cases/{caseId}/rubric:
+    put:
+      summary: Save rubric criteria, expected conclusion, and hints (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: caseId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Rubric saved
+
+  /api/admin/cases/{caseId}/publish:
+    post:
+      summary: Validate and publish a draft case (Admin only)
+      security:
+        - BearerAuth: []
+      parameters:
+        - in: path
+          name: caseId
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Case published

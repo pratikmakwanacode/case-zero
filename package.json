@@ -1,0 +1,14 @@
+{
+  "name": "case-zero-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "audit:release": "node scripts/preReleaseAudit.js",
+    "changelog": "node scripts/generateChangelog.js",
+    "release:check": "node scripts/releaseTag.js",
+    "check:security": "node scripts/zeroTrustCheck.js",
+    "check:all": "node scripts/zeroTrustCheck.js && node scripts/preReleaseAudit.js && cd backend && npm test && cd ../frontend && npm run audit:bundle",
+    "seed:demo": "node backend/scripts/seedDemoUser.js"
+  }
+}

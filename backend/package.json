@@ -1,0 +1,27 @@
+{
+  "name": "case-zero-backend",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "CASE ZERO investigation platform API server",
+  "main": "src/server.js",
+  "scripts": {
+    "dev": "node --watch src/server.js",
+    "start": "node src/server.js",
+    "test": "node --test ../tests/*.test.js tests/*.test.js",
+    "verify:deploy": "node scripts/verifyDeploy.js",
+    "check:seeds": "node scripts/seedCheck.js"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "^2.49.1",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "helmet": "^9.0.0",
+    "openai": "^4.85.1"
+  }
+}
